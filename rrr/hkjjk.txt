@@ -1,0 +1,66 @@
+:PUSH_CURRENT
+echo.
+
+:: Get folder name
+for %%I in ("%cd%") do set REPO_NAME=%%~nxI
+
+echo =====================================
+echo Current Directory: %REPO_NAME%
+echo =====================================
+
+:: Init git if needed
+if not exist ".git" (
+    git init
+    git branch -M main
+)
+
+:: Add + commit
+git add .
+git commit -m "Auto commit" >nul 2>&1
+
+:: -------------------------------
+:: CHECK IF REPO EXISTS ON GITHUB
+:: -------------------------------
+gh repo view %USERNAME%/%REPO_NAME% >nul 2>&1
+
+if errorlevel 1 (
+    echo Repo does not exist. Creating...
+    gh repo create %REPO_NAME% --public --confirm
+
+    if errorlevel 1 (
+        echo Failed to create repo.
+        pause
+        exit /b
+    )
+) else (
+    echo Repo already exists. Skipping creation...
+)
+
+:: -------------------------------
+:: SET OR UPDATE REMOTE
+:: -------------------------------
+git remote get-url origin >nul 2>&1
+
+if errorlevel 1 (
+    echo Adding origin...
+    git remote add origin https://github.com/%USERNAME%/%REPO_NAME%.git
+) else (
+    echo Updating origin...
+    git remote set-url origin https://github.com/%USERNAME%/%REPO_NAME%.git
+)
+
+:: -------------------------------
+:: PUSH CODE
+:: -------------------------------
+git branch -M main
+git push -u origin main
+
+if errorlevel 1 (
+    echo Push failed.
+) else (
+    echo.
+    echo ✅ Code pushed successfully!
+)
+
+pause
+exit /b
